@@ -47,6 +47,9 @@ const mentionsOf = (text: string, uses: readonly ToolUse[]): string[] => [...men
 
 const plural = (count: number): string => (count === 1 ? 'file' : 'files')
 
+// paths come from model text and tool input: strip C0/C1 control characters at the display sites
+const shownPath = (path: string, place: Parameters<typeof displayPath>[1]): string => displayPath(path, place).replace(/[\x00-\x1f\x7f-\x9f]/g, '')
+
 const failed = (error: string, stamp = ''): MdFile => ({ text: '', totalChars: 0, error, stamp })
 
 const stampOf = (stat: FsStat | null): string => (stat ? `${stat.kind}:${stat.size}:${stat.mtimeMs}` : '')
@@ -191,7 +194,7 @@ export const register: Register = on => {
     const file = await showFile($, path)
     if (isMarkdown(path)) await remember($, [path], place)
     await present($, true)
-    const shown = displayPath(path, place)
+    const shown = shownPath(path, place)
 
     return { text: file.error ? `Cannot preview ${shown}: ${file.error}` : `Previewing ${shown}.` }
   })
@@ -233,7 +236,7 @@ export const register: Register = on => {
         <Box flexDirection="column" width={columns} gap={1}>
           <Text dimColor>{known.length === 0 ? NO_FILES : `${known.length} Markdown ${plural(known.length)}, newest first`}</Text>
           {known.map((path, index) => {
-            const { folder, name } = splitPath(displayPath(path, place))
+            const { folder, name } = splitPath(shownPath(path, place))
             const isLast = path === shown.path
             const room = columns - ICON.length - name.length - 2 * GAP - (isLast ? LAST_VIEWED.length + GAP : 0)
 
@@ -258,7 +261,7 @@ export const register: Register = on => {
       <Box flexDirection="column" width={columns}>
         <Box paddingRight={2}>
           <Text dimColor wrap="truncate-start">
-            {displayPath(shown.path, place)}
+            {shownPath(shown.path, place)}
           </Text>
         </Box>
         <Button key="files" plain dimColor label="← Files" onPress={() => listFiles($)} />
